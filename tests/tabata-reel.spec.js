@@ -1,11 +1,10 @@
 import { test, expect } from '@playwright/test'
 
 const REEL_URL = 'https://www.instagram.com/p/DfWjGYkR-fu/'
-const EMBED_URL = 'https://www.instagram.com/p/DfWjGYkR-fu/embed/'
 
 // Instagram is not reachable from the test machine, so answer its requests with a stand-in page.
-test.beforeEach(async ({ page }) => {
-  await page.route('https://www.instagram.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<p>instagram stand-in</p>' }))
+test.beforeEach(async ({ context }) => {
+  await context.route('https://www.instagram.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<p>instagram stand-in</p>' }))
 })
 
 const reelSection = (page) => page.getByRole('region', { name: 'Вижте ни в действие' })
@@ -22,19 +21,26 @@ test.describe('Instagram reel on the Табата page', () => {
     expect(reelBox.y).toBeGreaterThan(titleBox.y + titleBox.height - 1)
   })
 
-  test('has a clearly visible play button in the centre of the reel', async ({ page }) => {
+  test('has a solid orange play button in the centre of the reel', async ({ page }) => {
     await page.goto('/#/tabata')
     const card = reelSection(page).locator('.reel-card')
-    const play = card.getByRole('button', { name: /Пусни видеото/ })
+    const play = card.getByRole('link', { name: /Пусни видеото/ })
     await play.scrollIntoViewIfNeeded()
     await expect(play).toBeVisible()
 
     const cardBox = await card.boundingBox()
-    const playIcon = await card.locator('.reel-play').boundingBox()
+    const icon = card.locator('.reel-play')
+    const playIcon = await icon.boundingBox()
     const centre = (b) => ({ x: b.x + b.width / 2, y: b.y + b.height / 2 })
     expect(Math.abs(centre(playIcon).x - centre(cardBox).x)).toBeLessThan(3)
     expect(Math.abs(centre(playIcon).y - centre(cardBox).y)).toBeLessThan(3)
-    expect(playIcon.width).toBeGreaterThanOrEqual(56) // big enough to see and tap
+
+    // A bit smaller than before (74px), still easy to tap.
+    expect(playIcon.width).toBeGreaterThanOrEqual(48)
+    expect(playIcon.width).toBeLessThanOrEqual(60)
+    // Only the solid orange circle: no light orange ring or shadow around it.
+    await expect(icon).toHaveCSS('background-color', 'rgb(255, 138, 36)')
+    await expect(icon).toHaveCSS('box-shadow', 'none')
 
     // Portrait, like a reel on a phone.
     expect(cardBox.height).toBeGreaterThan(cardBox.width * 1.5)
@@ -59,19 +65,25 @@ test.describe('Instagram reel on the Табата page', () => {
     await expect(reelSection(page).locator('iframe')).toHaveCount(0)
   })
 
-  test('tapping play loads the reel in Instagram\'s player', async ({ page }) => {
+  test('tapping the orange button opens the reel in Instagram in a new tab', async ({ page, context }) => {
     await page.goto('/#/tabata')
-    await reelSection(page).getByRole('button', { name: /Пусни видеото/ }).click()
-    const player = reelSection(page).locator('iframe')
-    await expect(player).toHaveAttribute('src', EMBED_URL)
-    await expect(player).toHaveAttribute('title', /Instagram/)
-    await expect(player).toBeVisible()
-    await expect(reelSection(page).getByRole('button', { name: /Пусни видеото/ })).toHaveCount(0)
+    const play = reelSection(page).getByRole('link', { name: /Пусни видеото/ })
+    await expect(play).toHaveAttribute('href', REEL_URL)
+    await expect(play).toHaveAttribute('target', '_blank')
+    await expect(play).toHaveAttribute('rel', /noreferrer/)
+
+    const [instagramTab] = await Promise.all([context.waitForEvent('page'), play.click()])
+    await instagramTab.waitForLoadState()
+    expect(instagramTab.url()).toBe(REEL_URL)
+
+    // The site itself stays on the Табата page and never loads Instagram's player.
+    await expect(page.locator('main h1')).toHaveText('Табата')
+    await expect(reelSection(page).locator('iframe')).toHaveCount(0)
   })
 
   test('has a link to watch the reel on Instagram', async ({ page }) => {
     await page.goto('/#/tabata')
-    const link = reelSection(page).getByRole('link', { name: /Instagram/ })
+    const link = reelSection(page).getByRole('link', { name: /Гледай в Instagram/ })
     await expect(link).toHaveAttribute('href', REEL_URL)
     await expect(link).toHaveAttribute('target', '_blank')
   })

@@ -147,16 +147,14 @@ function Schedule({ onNavigate }) {
 
 function Workouts({ onNavigate }) { return <section className="page-section workouts-page"><span className="eyebrow">НАШИЯТ ФОКУС</span><h1>Групови тренировки</h1><p className="lead">В ATOM залагаме на груповите тренировки, защото те съчетават мотивация, професионално ръководство и добро настроение.</p><div className="all-workouts">{workouts.map((workout, index) => <WorkoutCard key={workout.slug} workout={workout} index={index % 3} onClick={() => onNavigate(workout.slug)} />)}</div></section> }
 
-// Instagram reel with a cover and a play button. Instagram's player (and its cookies) loads only
-// after the visitor taps play, so nothing is sent to Instagram just for opening the page.
+// Instagram reel card: a frame from the reel with a play button. Tapping it opens the reel in
+// Instagram (the app on phones) in a new tab. Instagram's own embedded player often refuses to play
+// reels on other sites, so the site doesn't use it, and nothing is loaded from Instagram until the tap.
 function InstagramReel({ url, cover, name }) {
-  const [playing, setPlaying] = useState(false)
   return <section className="detail-reel" aria-labelledby="reel-title">
     <h2 id="reel-title">Вижте ни в действие</h2>
     <div className="reel-card">
-      {playing
-        ? <iframe src={`${url}embed/`} title={`Instagram видео: ${name} в ATOM`} allow="autoplay; encrypted-media; picture-in-picture" allowFullScreen loading="lazy" />
-        : <button className="reel-cover" style={{ backgroundImage: `url(${cover})` }} onClick={() => setPlaying(true)} aria-label={`Пусни видеото: ${name} в ATOM`}><span className="reel-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg></span><span className="reel-badge" aria-hidden="true"><img src="/assets/social/instagram.png" alt="" width="20" height="20" />Reel</span></button>}
+      <a className="reel-cover" href={url} target="_blank" rel="noreferrer" style={{ backgroundImage: `url(${cover})` }} aria-label={`Пусни видеото в Instagram: ${name} в ATOM`}><span className="reel-play" aria-hidden="true"><svg viewBox="0 0 24 24" width="24" height="24" fill="currentColor"><path d="M8 5.5v13a1 1 0 0 0 1.5.86l10.5-6.5a1 1 0 0 0 0-1.72L9.5 4.64A1 1 0 0 0 8 5.5z" /></svg></span><span className="reel-badge" aria-hidden="true"><img src="/assets/social/instagram.png" alt="" width="20" height="20" />Reel</span></a>
     </div>
     <a className="reel-link" href={url} target="_blank" rel="noreferrer">Гледай в Instagram ↗</a>
   </section>
